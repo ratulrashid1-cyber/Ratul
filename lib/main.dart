@@ -24,8 +24,148 @@ class QuitlyApp extends StatelessWidget {
       inputDecorationTheme: InputDecorationTheme(filled: true, fillColor: panel, labelStyle: const TextStyle(color: muted), hintStyle: const TextStyle(color: muted), contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 17), border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: Colors.white.withOpacity(.06))), focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: mint, width: 1.2))),
       snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating, backgroundColor: Color(0xFF1B2B32)),
     ),
-    home: HomePage(prefs: prefs));
+    home: LaunchGate(prefs: prefs));
 }
+
+class LaunchGate extends StatelessWidget {
+  final SharedPreferences prefs;
+  const LaunchGate({super.key, required this.prefs});
+  @override
+  Widget build(BuildContext context) => prefs.getBool('profileComplete') == true
+      ? HomePage(prefs: prefs)
+      : SetupPage(prefs: prefs);
+}
+
+class SetupPage extends StatefulWidget {
+  final SharedPreferences prefs;
+  const SetupPage({super.key, required this.prefs});
+  @override
+  State<SetupPage> createState() => _SetupPageState();
+}
+
+class _SetupPageState extends State<SetupPage> {
+  final name = TextEditingController();
+  final daily = TextEditingController(text: '8');
+  final price = TextEditingController(text: '300');
+  final pack = TextEditingController(text: '20');
+  final reason = TextEditingController();
+  DateTime quitDate = DateTime.now();
+  final triggers = <String>{};
+  bool saving = false;
+
+  @override
+  void dispose() {
+    name.dispose(); daily.dispose(); price.dispose(); pack.dispose(); reason.dispose();
+    super.dispose();
+  }
+
+  Future<void> finish() async {
+    final perDay = int.tryParse(daily.text.trim());
+    final packPrice = int.tryParse(price.text.trim());
+    final packSize = int.tryParse(pack.text.trim());
+    if (perDay == null || perDay < 1 || perDay > 100 ||
+        packPrice == null || packPrice < 1 || packPrice > 100000 ||
+        packSize == null || packSize < 1 || packSize > 100) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Please enter valid numbers in all three fields.')));
+      return;
+    }
+    setState(() => saving = true);
+    final p = widget.prefs;
+    await p.setString('displayName', name.text.trim());
+    await p.setInt('perDay', perDay);
+    await p.setInt('packPrice', packPrice);
+    await p.setInt('packSize', packSize);
+    await p.setString('quitDate', quitDate.toIso8601String());
+    await p.setBool('quitDateSet', true);
+    await p.setString('quitReason', reason.text.trim());
+    await p.setStringList('quitTriggers', triggers.toList());
+    await p.setBool('profileComplete', true);
+    if (!mounted) return;
+    Navigator.of(context).pushReplacement(MaterialPageRoute(
+      builder: (_) => HomePage(prefs: p)));
+  }
+
+  Widget field(TextEditingController c, String label, {TextInputType type = TextInputType.text}) =>
+      TextField(controller: c, keyboardType: type, decoration: InputDecoration(labelText: label));
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: SafeArea(child: ListView(padding: const EdgeInsets.fromLTRB(22, 28, 22, 30), children: [
+      const Row(children: [
+        Icon(Icons.spa, color: mint, size: 30), SizedBox(width: 10),
+        Text('QUITLY', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900, letterSpacing: 4))
+      ]),
+      const SizedBox(height: 30),
+      const Text('A NEW BEGINNING', style: TextStyle(color: mint, letterSpacing: 2, fontWeight: FontWeight.bold, fontSize: 11)),
+      const SizedBox(height: 10),
+      const Text('Let’s make your quit plan personal.',
+        style: TextStyle(fontSize: 29, height: 1.15, fontWeight: FontWeight.w800)),
+      const SizedBox(height: 10),
+      const Text('A few details help QUITLY understand your habits. You can change them anytime.',
+        style: TextStyle(color: muted, height: 1.5)),
+      const SizedBox(height: 24),
+      _section('ABOUT YOU', Icons.person_outline),
+      field(name, 'Your name (optional)'),
+      const SizedBox(height: 12),
+      _section('YOUR SMOKING HABIT', Icons.smoking_rooms_outlined),
+      field(daily, 'Cigarettes per day', type: TextInputType.number),
+      const SizedBox(height: 12),
+      Row(children: [
+        Expanded(child: field(price, 'Pack price (৳)', type: TextInputType.number)),
+        const SizedBox(width: 10),
+        Expanded(child: field(pack, 'Cigarettes / pack', type: TextInputType.number)),
+      ]),
+      const SizedBox(height: 20),
+      _section('YOUR QUIT JOURNEY', Icons.flag_outlined),
+      OutlinedButton.icon(
+        style: OutlinedButton.styleFrom(foregroundColor: mint, padding: const EdgeInsets.all(15),
+          side: BorderSide(color: mint.withOpacity(.35)), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15))),
+        onPressed: () async {
+          final d = await showDatePicker(context: context, initialDate: quitDate,
+            firstDate: DateTime(2020), lastDate: DateTime.now());
+          if (d != null) setState(() => quitDate = d);
+        },
+        icon: const Icon(Icons.calendar_month),
+        label: Text('Quit start date: ${quitDate.day}/${quitDate.month}/${quitDate.year}'),
+      ),
+      const SizedBox(height: 18),
+      _section('WHEN DO YOU FEEL THE URGE?', Icons.bolt),
+      Wrap(spacing: 8, runSpacing: 6, children: [
+        for (final trigger in ['After meals', 'With tea/coffee', 'Stress', 'With friends', 'Boredom', 'Anytime'])
+          FilterChip(
+            label: Text(trigger), selected: triggers.contains(trigger),
+            onSelected: (v) => setState(() { if (v) { triggers.add(trigger); } else { triggers.remove(trigger); } }),
+            selectedColor: mint.withOpacity(.2), checkmarkColor: mint,
+            side: BorderSide(color: triggers.contains(trigger) ? mint.withOpacity(.6) : Colors.white12),
+          ),
+      ]),
+      const SizedBox(height: 18),
+      _section('YOUR REASON TO QUIT', Icons.favorite_outline),
+      field(reason, 'What matters most to you? (optional)'),
+      const SizedBox(height: 26),
+      SizedBox(width: double.infinity, child: FilledButton(
+        onPressed: saving ? null : finish,
+        style: FilledButton.styleFrom(backgroundColor: mint, foregroundColor: bg,
+          padding: const EdgeInsets.symmetric(vertical: 17), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+        child: Text(saving ? 'SAVING…' : 'CREATE MY QUIT PLAN',
+          style: const TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1)),
+      )),
+      const SizedBox(height: 12),
+      const Text('Your answers stay on this device. QUITLY is a support tool, not a medical diagnosis.',
+        textAlign: TextAlign.center, style: TextStyle(color: muted, fontSize: 11, height: 1.5)),
+    ])),
+  );
+
+  Widget _section(String title, IconData icon) => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: Row(children: [
+      Icon(icon, color: mint, size: 18), const SizedBox(width: 8),
+      Text(title, style: const TextStyle(color: mint, fontWeight: FontWeight.bold, fontSize: 11, letterSpacing: 1.2)),
+    ]),
+  );
+}
+
 class HomePage extends StatefulWidget {
   final SharedPreferences prefs;
   const HomePage({super.key, required this.prefs});
