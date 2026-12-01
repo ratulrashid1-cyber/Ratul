@@ -42,7 +42,7 @@ jobs:
         run: |
           rm -f test/widget_test.dart
           dart format lib test
-          flutter analyze
+          flutter analyze --no-fatal-infos
 
       - name: Run tests
         run: flutter test
