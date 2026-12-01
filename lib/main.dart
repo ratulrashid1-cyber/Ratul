@@ -42,7 +42,7 @@ class _HomePageState extends State<HomePage> {
   }
   int get days => !quitDateSet ? 0 : DateTime.now().difference(DateTime(quitDate.year, quitDate.month, quitDate.day)).inDays.clamp(0, 99999).toInt();
   int get cigarettesLoggedSinceQuit => logs.where((e) => (e['date'] as String).compareTo(quitDate.toIso8601String().substring(0,10)) >= 0).fold<int>(0, (sum,e) => sum + ((e['count'] as int?) ?? 0));
-  int get avoided => quitDateSet ? trackedDates.fold<int>(0, (sum, date) => sum + (perDay - countForDate(date)).clamp(0, perDay)) : 0;
+  int get avoided => quitDateSet ? trackedDates.fold<int>(0, (sum, date) => sum + (perDay - countForDate(date)).clamp(0, perDay).toInt()) : 0;
   int get saved => (avoided / (packSize <= 0 ? 20 : packSize) * packPrice).floor();
   Set<String> get trackedDates => logs
       .map((e) => e['date'] as String)
