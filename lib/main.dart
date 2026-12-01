@@ -323,7 +323,7 @@ class _HomePageState extends State<HomePage> {
         final qty=int.tryParse(quantity.text.trim())??1;
         if(minutes<0||minutes>1440|| (outcome=='smoked'&&(qty<1||qty>100)))return;
         final item={'time':DateTime.now().toIso8601String(),'trigger':trigger,'intensity':intensity,'delayMinutes':minutes,'outcome':outcome,'cigarettes':outcome=='smoked'?qty:0,'note':note.text.trim()};
-        setState(()=>cravings.add(item));saveCravings();Navigator.pop(ctx);
+        setState((){cravings.add(item);if(outcome=='smoked'){logs.add({'count':qty,'date':DateTime.now().toIso8601String().substring(0,10),'note':'Craving: $trigger'});}});saveCravings();if(outcome=='smoked')saveLogs();Navigator.pop(ctx);
       },child:Text(t('সেভ','Save')))])));
     note.dispose();delay.dispose();quantity.dispose();
   }
