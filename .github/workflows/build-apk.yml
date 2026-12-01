@@ -2,53 +2,57 @@ name: Build QUITLY Android APK
 
 on:
   push:
-    branches: [main]
+    branches: [main, quitly-2.0-rebuild]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: quitly-android-build
+  group: quitly-android-build-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 35
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
+
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
-      - name: Create Android project shell
-        run: flutter create --platforms=android --org com.ratul.quitlynext --project-name quitly app
-      - name: Add QUITLY app source
+
+      - name: Generate Android platform files
+        run: flutter create --platforms=android --org com.ratul.quitly --project-name quitly .
+
+      - name: Resolve dependencies
+        run: flutter pub get
+
+      - name: Format and analyze
         run: |
-          cp lib/main.dart app/lib/main.dart
-          cd app
-          flutter pub add shared_preferences
-          flutter pub get
-      - name: Format and analyze Dart source
-        run: |
-          cd app
-          rm -f test/widget_test.dart
-          dart format lib/main.dart
-          flutter analyze --no-fatal-infos
+          dart format --output=none --set-exit-if-changed lib test
+          flutter analyze
+
+      - name: Run tests
+        run: flutter test
+
       - name: Build release APK
         timeout-minutes: 25
-        run: cd app && flutter build apk --release --verbose
+        run: flutter build apk --release
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: QUITLY-Android-APK
-          path: app/build/app/outputs/flutter-apk/app-release.apk
+          path: build/app/outputs/flutter-apk/app-release.apk
           retention-days: 30
