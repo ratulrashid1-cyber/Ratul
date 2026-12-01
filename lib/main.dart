@@ -40,10 +40,14 @@ class _HomePageState extends State<HomePage> {
     perDay = p.getInt('perDay') ?? 10; packPrice = p.getInt('packPrice') ?? 15; packSize = p.getInt('packSize') ?? 20;
     try { logs = List<Map<String,dynamic>>.from((jsonDecode(p.getString('quitly_logs') ?? '[]') as List).map((e)=>Map<String,dynamic>.from(e))); } catch (_) {}
   }
-  int get days => !quitDateSet ? 0 : DateTime.now().difference(DateTime(quitDate.year, quitDate.month, quitDate.day)).inDays.clamp(0, 99999);
+  int get days => !quitDateSet ? 0 : DateTime.now().difference(DateTime(quitDate.year, quitDate.month, quitDate.day)).inDays.clamp(0, 99999).toInt();
   int get cigarettesLoggedSinceQuit => logs.where((e) => (e['date'] as String).compareTo(quitDate.toIso8601String().substring(0,10)) >= 0).fold<int>(0, (sum,e) => sum + ((e['count'] as int?) ?? 0));
-  int get avoided => quitDateSet ? (days * perDay - cigarettesLoggedSinceQuit).clamp(0, 999999) : 0;
+  int get avoided => quitDateSet ? trackedDates.fold<int>(0, (sum, date) => sum + (perDay - countForDate(date)).clamp(0, perDay)) : 0;
   int get saved => (avoided / (packSize <= 0 ? 20 : packSize) * packPrice).floor();
+  Set<String> get trackedDates => logs
+      .map((e) => e['date'] as String)
+      .where((date) => quitDateSet && date.compareTo(quitDate.toIso8601String().substring(0, 10)) >= 0 && date.compareTo(DateTime.now().toIso8601String().substring(0, 10)) <= 0)
+      .toSet();
   Future<void> save() async { final p=widget.prefs; await p.setString('quitDate',quitDate.toIso8601String()); await p.setBool('quitDateSet',quitDateSet); await p.setInt('perDay',perDay); await p.setInt('packPrice',packPrice); await p.setInt('packSize',packSize); }
   @override void dispose(){ timer?.cancel(); super.dispose(); }
   @override Widget build(BuildContext context) {
