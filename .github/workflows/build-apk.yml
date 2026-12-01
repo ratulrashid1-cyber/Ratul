@@ -30,7 +30,7 @@ jobs:
           channel: stable
           cache: true
       - name: Create Android project shell
-        run: flutter create --platforms=android --org com.ratul.quitly --project-name quitly app
+        run: flutter create --platforms=android --org com.ratul.quitlynext --project-name quitly app
       - name: Add QUITLY app source
         run: |
           cp lib/main.dart app/lib/main.dart
