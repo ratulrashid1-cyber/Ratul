@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
 import 'package:flutter/services.dart';
+import 'core/quit_metrics.dart';
 
 const bg = Color(0xFF0B1017), panel = Color(0xFF151E29), mint = Color(0xFF62E6B5);
 Future<void> main() async {
@@ -42,12 +43,16 @@ class _HomePageState extends State<HomePage> {
   }
   int get days => !quitDateSet ? 0 : DateTime.now().difference(DateTime(quitDate.year, quitDate.month, quitDate.day)).inDays.clamp(0, 99999).toInt();
   int get cigarettesLoggedSinceQuit => logs.where((e) => (e['date'] as String).compareTo(quitDate.toIso8601String().substring(0,10)) >= 0).fold<int>(0, (sum,e) => sum + ((e['count'] as int?) ?? 0));
-  int get avoided => quitDateSet ? trackedDates.fold<int>(0, (sum, date) => sum + (perDay - countForDate(date)).clamp(0, perDay).toInt()) : 0;
+  int get avoided => quitDateSet ? calculateAvoidedCigarettes(baselinePerDay: perDay, dailyCounts: trackedDailyCounts, fromDate: quitDate.toIso8601String().substring(0, 10), throughDate: DateTime.now().toIso8601String().substring(0, 10)) : 0;
   int get saved => (avoided / (packSize <= 0 ? 20 : packSize) * packPrice).floor();
-  Set<String> get trackedDates => logs
-      .map((e) => e['date'] as String)
-      .where((date) => quitDateSet && date.compareTo(quitDate.toIso8601String().substring(0, 10)) >= 0 && date.compareTo(DateTime.now().toIso8601String().substring(0, 10)) <= 0)
-      .toSet();
+  Map<String, int> get trackedDailyCounts {
+    final counts = <String, int>{};
+    for (final entry in logs) {
+      final date = entry['date'] as String;
+      counts.update(date, (value) => value + (entry['count'] as int), ifAbsent: () => entry['count'] as int);
+    }
+    return counts;
+  }
   Future<void> save() async { final p=widget.prefs; await p.setString('quitDate',quitDate.toIso8601String()); await p.setBool('quitDateSet',quitDateSet); await p.setInt('perDay',perDay); await p.setInt('packPrice',packPrice); await p.setInt('packSize',packSize); }
   @override void dispose(){ timer?.cancel(); super.dispose(); }
   @override Widget build(BuildContext context) {
