@@ -15,11 +15,16 @@ class QuitlyApp extends StatelessWidget {
   const QuitlyApp({super.key, required this.prefs});
   @override Widget build(BuildContext context) => MaterialApp(
     debugShowCheckedModeBanner: false, title: 'QUITLY',
-    theme: ThemeData.dark().copyWith(scaffoldBackgroundColor: bg,
-      colorScheme: const ColorScheme.dark(primary: mint, surface: panel),
-      appBarTheme: const AppBarTheme(backgroundColor: bg, elevation: 0),
-      inputDecorationTheme: InputDecorationTheme(filled: true, fillColor: panel,
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none))),
+    theme: ThemeData.dark().copyWith(
+      scaffoldBackgroundColor: bg,
+      colorScheme: const ColorScheme.dark(primary: mint, secondary: mint, surface: panel),
+      textTheme: ThemeData.dark().textTheme.apply(bodyColor: const Color(0xFFF2F7F5), displayColor: const Color(0xFFF2F7F5)),
+      appBarTheme: const AppBarTheme(backgroundColor: bg, elevation: 0, centerTitle: false, titleTextStyle: TextStyle(color: Color(0xFFF2F7F5), fontSize: 20, fontWeight: FontWeight.w900, letterSpacing: 3)),
+      navigationBarTheme: NavigationBarThemeData(backgroundColor: const Color(0xFF0D151D), indicatorColor: mint.withOpacity(.14), labelTextStyle: MaterialStateProperty.resolveWith((states) => TextStyle(fontSize: 11, fontWeight: states.contains(MaterialState.selected) ? FontWeight.w700 : FontWeight.w500, color: states.contains(MaterialState.selected) ? mint : muted))),
+      inputDecorationTheme: InputDecorationTheme(filled: true, fillColor: panel, labelStyle: const TextStyle(color: muted), hintStyle: const TextStyle(color: muted), contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 17), border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: Colors.white.withOpacity(.06))), focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: mint, width: 1.2))),
+      cardTheme: CardTheme(color: panel, elevation: 0, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: Colors.white.withOpacity(.055)))),
+      snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating, backgroundColor: Color(0xFF1B2B32)),
+    ),
     home: HomePage(prefs: prefs));
 }
 class HomePage extends StatefulWidget {
