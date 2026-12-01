@@ -285,11 +285,14 @@ class _HomePageState extends State<HomePage> {
     else ...cravings.reversed.take(20).map((e){
       final when=DateTime.tryParse('${e['time']}')?.toLocal();
       final smoked=e['outcome']=='smoked';
+      final mood=e['mood'] as String? ?? 'Not recorded';
       final qty=(e['cigarettes'] as int?)??1;
       final cost=smoked?cigarettePrice*qty:0;
       return Padding(padding:const EdgeInsets.only(bottom:8),child:card(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
         Row(children:[Expanded(child:Text('${when==null?'':when.toString().substring(0,16)} • ${e['trigger']??''}',style:const TextStyle(fontWeight:FontWeight.bold))),Text(smoked?t('খেয়েছ','SMOKED'):t('জিতেছ','RESISTED'),style:TextStyle(color:smoked?const Color(0xFFE4A35B):mint,fontWeight:FontWeight.bold,fontSize:11))]),
-        const SizedBox(height:6),Text(t('ইচ্ছার তীব্রতা: ${e['intensity']}/10 • অপেক্ষা: ${e['delayMinutes']} মিনিট','Intensity: ${e['intensity']}/10 • Delay: ${e['delayMinutes']} min'),style:const TextStyle(color:Colors.white60,fontSize:12)),
+        const SizedBox(height:6),Text(t('মুড: $mood','Mood: $mood'),style:const TextStyle(color:mint,fontSize:12)),
+        Text(t('ইচ্ছার তীব্রতা: ${e['intensity']}/10 • অপেক্ষা: ${e['delayMinutes']} মিনিট','Intensity: ${e['intensity']}/10 • Delay: ${e['delayMinutes']} min'),style:const TextStyle(color:Colors.white60,fontSize:12)),
+        if(smoked && e['smokedAt']!=null) Text(t('সিগারেট খাওয়ার সময়: ${e['smokedAt']}','Smoking time: ${e['smokedAt']}'),style:const TextStyle(color:Colors.white54,fontSize:11)),
         if(smoked) Text(t('${qty} পিস • খরচ ৳${cost.toStringAsFixed(2)}','${qty} pcs • Cost ৳${cost.toStringAsFixed(2)}'),style:const TextStyle(color:Color(0xFFE4A35B),fontSize:12)),
         if((e['note'] as String? ?? '').isNotEmpty) Text(e['note'] as String,style:const TextStyle(color:Colors.white54,fontSize:12))
       ])));
@@ -300,7 +303,9 @@ class _HomePageState extends State<HomePage> {
     final delay=TextEditingController(text:'0');
     final quantity=TextEditingController(text:'1');
     final triggers=['After meals','Tea / coffee','Stress','With friends','Boredom','After waking','Before sleep','Other'];
+    final moods=['Calm','Happy','Stressed','Angry','Lonely','Sad','Bored','Anxious'];
     String trigger=triggers.first;
+    String mood='Calm';
     String outcome='resisted';
     int intensity=7;
     int minutes=0;
@@ -309,6 +314,7 @@ class _HomePageState extends State<HomePage> {
       content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
         Text(t('কখন ইচ্ছা হয়েছিল: এখনকার সময় অটো সেভ হবে','Time of urge: current time is saved automatically'),style:const TextStyle(color:Colors.white60,fontSize:12)),
         const SizedBox(height:12),DropdownButtonFormField<String>(value:trigger,decoration:InputDecoration(labelText:t('কী কারণে ইচ্ছা হলো?','What triggered it?')),items:triggers.map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),onChanged:(v){if(v!=null)refresh(()=>trigger=v);}),
+        const SizedBox(height:12),DropdownButtonFormField<String>(value:mood,decoration:InputDecoration(labelText:t('তখন মনের অবস্থা কেমন ছিল?','How were you feeling?')),items:moods.map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),onChanged:(v){if(v!=null)refresh(()=>mood=v);}),
         const SizedBox(height:14),Text(t('ইচ্ছার তীব্রতা: $intensity/10','Craving intensity: $intensity/10')),
         Slider(value:intensity.toDouble(),min:1,max:10,divisions:9,activeColor:mint,onChanged:(v)=>refresh(()=>intensity=v.round())),
         TextField(controller:delay,keyboardType:TextInputType.number,decoration:InputDecoration(labelText:t('কত মিনিট অপেক্ষা করেছ?','Minutes you delayed'))),
@@ -322,7 +328,8 @@ class _HomePageState extends State<HomePage> {
         minutes=int.tryParse(delay.text.trim())??0;
         final qty=int.tryParse(quantity.text.trim())??1;
         if(minutes<0||minutes>1440|| (outcome=='smoked'&&(qty<1||qty>100)))return;
-        final item={'time':DateTime.now().toIso8601String(),'trigger':trigger,'intensity':intensity,'delayMinutes':minutes,'outcome':outcome,'cigarettes':outcome=='smoked'?qty:0,'note':note.text.trim()};
+        final now=DateTime.now();
+        final item={'time':now.toIso8601String(),'smokedAt':outcome=='smoked'?now.toLocal().toString().substring(0,16):null,'trigger':trigger,'mood':mood,'intensity':intensity,'delayMinutes':minutes,'outcome':outcome,'cigarettes':outcome=='smoked'?qty:0,'note':note.text.trim()};
         setState((){cravings.add(item);if(outcome=='smoked'){logs.add({'count':qty,'date':DateTime.now().toIso8601String().substring(0,10),'note':'Craving: $trigger'});}});saveCravings();if(outcome=='smoked')saveLogs();Navigator.pop(ctx);
       },child:Text(t('সেভ','Save')))])));
     note.dispose();delay.dispose();quantity.dispose();
