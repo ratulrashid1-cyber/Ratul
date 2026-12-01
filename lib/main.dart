@@ -84,13 +84,26 @@ class _HomePageState extends State<HomePage> {
     Text(t('সিগারেটের হিসাব','CIGARETTE TRACKER'),style:const TextStyle(fontSize:22,fontWeight:FontWeight.bold)),
     const SizedBox(height:8),Text(t('আজকের লগ: ','Today logged: ')+'\u0024'+logs.where((e)=>e['date']==DateTime.now().toIso8601String().substring(0,10)).fold<int>(0,(s,e)=>s+(e['count'] as int)).toString(),style:const TextStyle(color:mint)),
     const SizedBox(height:12),FilledButton.icon(onPressed:()=>editLog(),icon:const Icon(Icons.add),label:Text(t('নতুন লগ যোগ','ADD LOG'))),
-    const SizedBox(height:12),if(logs.isEmpty) card(Text(t('এখনো কোনো লগ নেই।','No logs yet.'))) else ...logs.reversed.map((e)=>card(ListTile(title:Text((e['count'] as int).toString()+' cigarettes'),subtitle:Text(e['date'] as String),trailing:PopupMenuButton<String>(onSelected:(v){if(v=='delete')setState(()=>logs.remove(e));saveLogs();},itemBuilder:(_)=>[PopupMenuItem(value:'delete',child:Text('Delete'))]))))
+    const SizedBox(height:12),if(logs.isEmpty) card(Text(t('এখনো কোনো লগ নেই।','No logs yet.'))) else ...logs.reversed.map((e)=>card(ListTile(title:Text((e['count'] as int).toString()+' cigarettes'),subtitle:Text(e['date'] as String),trailing:PopupMenuButton<String>(onSelected:(v){if(v=='edit')editLog(entry:e);if(v=='delete')setState(()=>logs.remove(e));saveLogs();},itemBuilder:(_)=>[PopupMenuItem(value:'edit',child:Text(t('Edit','Edit'))),PopupMenuItem(value:'delete',child:Text(t('Delete','Delete')))]))))
   ]);
-  Future<void> editLog() async {
-    final ctrl=TextEditingController(text:'1');
-    await showDialog(context:context,builder:(ctx)=>AlertDialog(title:Text(t('সিগারেট লগ','Cigarette log')),content:TextField(controller:ctrl,keyboardType:TextInputType.number,decoration:InputDecoration(labelText:t('কয়টি?','How many?'))),actions:[
-      TextButton(onPressed:()=>Navigator.pop(ctx),child:Text(t('বাতিল','Cancel'))),
-      FilledButton(onPressed:(){final n=int.tryParse(ctrl.text);if(n!=null&&n>0){setState(()=>logs.add({'count':n,'date':DateTime.now().toIso8601String().substring(0,10)}));saveLogs();}Navigator.pop(ctx);},child:Text(t('সেভ','Save')))]));
+  Future<void> editLog({Map<String,dynamic>? entry}) async {
+    final ctrl=TextEditingController(text:'${entry?['count']??1}');
+    final note=TextEditingController(text:'${entry?['note']??''}');
+    DateTime selected=DateTime.tryParse('${entry?['date']??DateTime.now().toIso8601String().substring(0,10)}')??DateTime.now();
+    await showDialog(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,refresh)=>AlertDialog(
+      backgroundColor:panel,title:Text(entry==null?t('সিগারেট লগ যোগ','Add cigarette log'):t('লগ পরিবর্তন','Edit cigarette log')),
+      content:Column(mainAxisSize:MainAxisSize.min,children:[
+        TextField(controller:ctrl,keyboardType:TextInputType.number,decoration:InputDecoration(labelText:t('কয়টি সিগারেট?','How many cigarettes?'))),
+        TextField(controller:note,maxLength:80,decoration:InputDecoration(labelText:t('নোট (ঐচ্ছিক)','Note (optional)'))),
+        TextButton.icon(onPressed:()async{final d=await showDatePicker(context:ctx,initialDate:selected,firstDate:DateTime(2020),lastDate:DateTime.now());if(d!=null)refresh(()=>selected=d);},icon:const Icon(Icons.calendar_today),label:Text(selected.toIso8601String().substring(0,10)))
+      ]),
+      actions:[
+        TextButton(onPressed:()=>Navigator.pop(ctx),child:Text(t('বাতিল','Cancel'))),
+        FilledButton(onPressed:(){final n=int.tryParse(ctrl.text);if(n==null||n<0)return;
+          setState((){final v={'count':n,'date':selected.toIso8601String().substring(0,10),'note':note.text.trim()};if(entry==null)logs.add(v);else{final i=logs.indexOf(entry);if(i>=0)logs[i]=v;}});
+          saveLogs();Navigator.pop(ctx);
+        },child:Text(t('সেভ','Save')))
+      ])));
   }
   Widget friends()=>ListView(padding:const EdgeInsets.all(18),children:[
     Text('QUIT TOGETHER',style:const TextStyle(fontSize:22,fontWeight:FontWeight.bold)),
