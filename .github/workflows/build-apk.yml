@@ -15,6 +15,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
@@ -43,7 +44,8 @@ jobs:
           dart format lib/main.dart
           flutter analyze --no-fatal-infos
       - name: Build release APK
-        run: cd app && flutter build apk --release
+        timeout-minutes: 25
+        run: cd app && flutter build apk --release --verbose
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
