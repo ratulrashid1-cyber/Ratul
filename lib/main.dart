@@ -79,7 +79,7 @@ class _HomePageState extends State<HomePage> {
     const SizedBox(height:12),Text(t('শুরু: ${quitDate.day}/${quitDate.month}/${quitDate.year}','Started: ${quitDate.day}/${quitDate.month}/${quitDate.year}'),style:const TextStyle(color:Colors.white38))
   ]);
 
-  Future<void> saveLogs() async => widget.prefs.setString('quitly_logs', jsonEncode(logs));
+  Future<void> saveLogs() async { await widget.prefs.setString('quitly_logs', jsonEncode(logs)); }
   Widget tracker()=>ListView(padding:const EdgeInsets.all(18),children:[
     Text(t('সিগারেটের হিসাব','CIGARETTE TRACKER'),style:const TextStyle(fontSize:22,fontWeight:FontWeight.bold)),
     const SizedBox(height:8),Text(t('আজকের লগ: ','Today logged: ')+'\u0024'+logs.where((e)=>e['date']==DateTime.now().toIso8601String().substring(0,10)).fold<int>(0,(s,e)=>s+(e['count'] as int)).toString(),style:const TextStyle(color:mint)),
