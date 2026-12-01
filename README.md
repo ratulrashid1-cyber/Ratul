@@ -21,7 +21,7 @@ The repository keeps the original MVP on `main`. The 2.0 branch introduces a roo
 
 ### Local build
 1. Install Flutter stable and Android SDK.
-2. Run `flutter create --platforms=android --org com.ratul.quitly --project-name quitly .` once to generate Android platform files.
+2. Run `flutter create --platforms=android --org com.ratul.quitlynext --project-name quitly .` once to generate Android platform files.
 3. Run `flutter pub get`.
 4. Run `dart format lib test`, `flutter analyze`, and `flutter test`.
 5. Build with `flutter build apk --release`.
