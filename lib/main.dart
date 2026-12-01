@@ -5,7 +5,7 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'core/quit_metrics.dart';
 
-const bg = Color(0xFF0B1017), panel = Color(0xFF151E29), mint = Color(0xFF62E6B5);
+const bg = Color(0xFF080D12), panel = Color(0xFF111A23), mint = Color(0xFF75EBC0), muted = Color(0xFF91A39F);
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   runApp(QuitlyApp(prefs: await SharedPreferences.getInstance()));
@@ -212,7 +212,7 @@ class _HomePageState extends State<HomePage> {
   Widget stat(IconData icon,String label,String value)=>card(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
     Icon(icon,color:mint,size:25),const SizedBox(height:12),Text(value,style:const TextStyle(fontSize:25,fontWeight:FontWeight.bold)),
     const SizedBox(height:4),Text(label,style:const TextStyle(color:Colors.white54,fontSize:10,letterSpacing:1))]));
-  Widget card(Widget child)=>Container(padding:const EdgeInsets.all(16),decoration:BoxDecoration(color:panel,borderRadius:BorderRadius.circular(18)),child:child);
+  Widget card(Widget child)=>Container(padding:const EdgeInsets.all(16),decoration:BoxDecoration(gradient:const LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:[Color(0xFF17232D),Color(0xFF101820)]),borderRadius:BorderRadius.circular(20),border:Border.all(color:Colors.white.withOpacity(.055)),boxShadow:[BoxShadow(color:Colors.black.withOpacity(.12),blurRadius:16,offset:const Offset(0,6))]),child:child);
   void craving(){
     timer?.cancel();setState(()=>sos=60);
     timer=Timer.periodic(const Duration(seconds:1),(x){if(sos<=1){x.cancel();setState(()=>sos=0);}else{setState(()=>sos--);}});
