@@ -266,9 +266,9 @@ class _HomePageState extends State<HomePage> {
   int get smokedAfterCraving => cravings.where((e) => e['outcome'] == 'smoked').fold<int>(0, (sum, e) => sum + ((e['cigarettes'] as int?) ?? 1));
   Widget tracker()=>ListView(padding:const EdgeInsets.all(18),children:[
     Text(t('সিগারেটের হিসাব','CIGARETTE TRACKER'),style:const TextStyle(fontSize:22,fontWeight:FontWeight.bold)),
-    const SizedBox(height:8),Text(t('আজকের লগ: ','Today logged: ')+'\u0024'+logs.where((e)=>e['date']==DateTime.now().toIso8601String().substring(0,10)).fold<int>(0,(s,e)=>s+(e['count'] as int)).toString(),style:const TextStyle(color:mint)),
+    const SizedBox(height:8),Text(t('আজকের লগ: ','Today logged: ')+logs.where((e)=>e['date']==DateTime.now().toIso8601String().substring(0,10)).fold<int>(0,(s,e)=>s+(e['count'] as int)).toString(),style:const TextStyle(color:mint)),
     const SizedBox(height:12),FilledButton.icon(onPressed:()=>editLog(),icon:const Icon(Icons.add),label:Text(t('নতুন লগ যোগ','ADD LOG'))),
-    const SizedBox(height:12),if(logs.isEmpty) card(Text(t('এখনো কোনো লগ নেই।','No logs yet.'))) else ...logs.reversed.map((e)=>card(ListTile(title:Text((e['count'] as int).toString()+' cigarettes'),subtitle:Text(e['date'] as String),trailing:PopupMenuButton<String>(onSelected:(v){if(v=='edit')editLog(entry:e);if(v=='delete')setState(()=>logs.remove(e));saveLogs();},itemBuilder:(_)=>[PopupMenuItem(value:'edit',child:Text(t('Edit','Edit'))),PopupMenuItem(value:'delete',child:Text(t('Delete','Delete')))]))))
+    const SizedBox(height:12),if(logs.isEmpty) card(Text(t('এখনো কোনো লগ নেই।','No logs yet.'))) else ...logs.reversed.map((e)=>card(ListTile(title:Text((e['count'] as int).toString()+' cigarettes'),subtitle:Text(e['date'] as String),trailing:PopupMenuButton<String>(onSelected:(v){if(v=='edit')editLog(entry:e);if(v=='delete')setState(()=>logs.remove(e));saveLogs();},itemBuilder:(_)=>[PopupMenuItem(value:'edit',child:Text(t('Edit','Edit'))),PopupMenuItem(value:'delete',child:Text(t('Delete','Delete')))])))),
     const SizedBox(height:24),
     Text(t('CRAVING DIARY','CRAVING DIARY'),style:const TextStyle(fontSize:18,fontWeight:FontWeight.bold,letterSpacing:1)),
     const SizedBox(height:6),
