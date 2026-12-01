@@ -59,6 +59,25 @@ class _HomePageState extends State<HomePage> {
           NavigationDestination(icon:const Icon(Icons.groups_outlined),label:t('বন্ধু','Friends')),
           NavigationDestination(icon:const Icon(Icons.tune),label:t('সেটিংস','Settings'))]));
   }
+  int countForDay(DateTime day) {
+    final key=day.toIso8601String().substring(0,10);
+    return logs.where((e)=>e['date']==key).fold<int>(0,(sum,e)=>sum+((e['count'] as int?)??0));
+  }
+  Widget weeklySummary()=>card(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+    Text(t('গত ৭ দিনের হিসাব','LAST 7 DAYS'),style:const TextStyle(fontWeight:FontWeight.bold,letterSpacing:1)),
+    const SizedBox(height:12),
+    for(int i=6;i>=0;i--) Builder(builder:(context){
+      final day=DateTime.now().subtract(Duration(days:i));
+      final count=countForDay(day);
+      final maxValue=[perDay,count,1].reduce((a,b)=>a>b?a:b);
+      return Padding(padding:const EdgeInsets.only(bottom:9),child:Row(children:[
+        SizedBox(width:42,child:Text(['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][day.weekday%7],style:const TextStyle(color:Colors.white60,fontSize:11))),
+        Expanded(child:ClipRRect(borderRadius:BorderRadius.circular(8),child:LinearProgressIndicator(value:count/maxValue,minHeight:8,backgroundColor:Colors.white10,color:count==0?mint:const Color(0xFFE4A35B)))),
+        const SizedBox(width:10),SizedBox(width:24,child:Text('$count',textAlign:TextAlign.end,style:const TextStyle(fontSize:11)))
+      ]));
+    }),
+    Text(t('শুধু যোগ করা লগ দেখানো হচ্ছে; লগ না থাকলে ০ ধরা হয়েছে।','Only entered logs are shown; days without logs appear as zero.'),style:const TextStyle(color:Colors.white38,fontSize:10))
+  ]));
   Widget dashboard()=>ListView(padding:const EdgeInsets.all(18),children:[
     Text(t('প্রতিটি দিনই একটি জয়।','Every smoke-free day is a win.'),style:const TextStyle(color:Colors.white70,fontSize:16)),
     const SizedBox(height:18),
@@ -73,6 +92,7 @@ class _HomePageState extends State<HomePage> {
     const SizedBox(height:14),Row(children:[
       Expanded(child:stat(Icons.savings_outlined,t('টাকা বেঁচেছে','MONEY SAVED'),'৳$saved')),
       const SizedBox(width:12),Expanded(child:stat(Icons.smoke_free,t('এড়ানো সিগারেট','CIGARETTES AVOIDED'),'$avoided'))]),
+    const SizedBox(height:12),weeklySummary(),
     const SizedBox(height:20),Text(t('CRAVING হলে','WHEN A CRAVING HITS'),style:const TextStyle(fontWeight:FontWeight.bold)),
     const SizedBox(height:10),card(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       Text(t('ধীরে শ্বাস নাও, পানি খাও, ইচ্ছেটা কেটে যেতে একটু সময় দাও।','Breathe slowly, drink water, and give the urge time to pass.'),style:const TextStyle(color:Colors.white70)),
@@ -111,8 +131,8 @@ class _HomePageState extends State<HomePage> {
   Widget friends()=>ListView(padding:const EdgeInsets.all(18),children:[
     Text('QUIT TOGETHER',style:const TextStyle(fontSize:22,fontWeight:FontWeight.bold)),
     Text(t('বন্ধুদের সঙ্গে ধূমপান ছাড়ার যাত্রা।','Quit together, support each other.'),style:const TextStyle(color:Colors.white60)),
-    card(ListTile(title:const Text('YOUR QUITLY ID'),subtitle:const Text('Q-RATUL-0001'),trailing:IconButton(icon:const Icon(Icons.copy,color:mint),onPressed:()=>Clipboard.setData(const ClipboardData(text:'Q-RATUL-0001'))))),
-    card(ListTile(leading:const Icon(Icons.link,color:mint),title:Text(t('Invite Link Share','Invite Link Share')),subtitle:Text(t('বন্ধুদের আমন্ত্রণ জানাও','Invite your friends')),onTap:()=>Clipboard.setData(const ClipboardData(text:'Join QUITLY — Quit Smoking. Take Back Your Life.')))),
+    card(ListTile(title:const Text('FOUNDING MEMBER CODE'),subtitle:const Text('RATUL • FIRST USER'),trailing:IconButton(icon:const Icon(Icons.copy,color:mint),onPressed:()=>Clipboard.setData(const ClipboardData(text:'Q-RATUL-0001'))))),
+    card(ListTile(leading:const Icon(Icons.link,color:mint),title:Text(t('Invite Link Share','Invite Link Share')),subtitle:Text(t('বন্ধুদের আমন্ত্রণ জানাও','Invite your friends')),onTap:()=>Clipboard.setData(const ClipboardData(text:'I’m joining QUITLY to quit smoking. Join me — Quit Smoking. Take Back Your Life.')))),
     card(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(t('FOUNDING FRIENDS','FOUNDING FRIENDS'),style:const TextStyle(color:mint,fontWeight:FontWeight.bold)),const SizedBox(height:10),const Text('Ratul  •  Rafi  •  Ayan',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold)),Text(t('The first three. The beginning of QUITLY.','The first three. The beginning of QUITLY.'),style:const TextStyle(color:Colors.white60))])),
     Text(t('Friend search, contacts sync ও live groups পরবর্তী Online Backend ধাপে যুক্ত হবে।','Friend search, contacts sync and live groups require the online backend phase.'),style:const TextStyle(color:Colors.white38,fontSize:11))
   ]);
