@@ -33,7 +33,7 @@ jobs:
           cache: true
 
       - name: Generate Android platform files
-        run: flutter create --platforms=android --org com.ratul.quitly --project-name quitly .
+        run: flutter create --platforms=android --org com.ratul.quitlynext --project-name quitly .
 
       - name: Resolve dependencies
         run: flutter pub get
