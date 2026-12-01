@@ -29,19 +29,22 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   late DateTime quitDate;
   late int perDay, packPrice, packSize;
+  bool quitDateSet = false;
   bool bn = true; int tab = 0, sos = 0; Timer? timer;
   List<Map<String,dynamic>> logs = [];
   String t(String a, String b) => bn ? a : b;
   @override void initState() {
     super.initState(); final p = widget.prefs;
+    quitDateSet = p.getBool('quitDateSet') ?? false;
     quitDate = DateTime.tryParse(p.getString('quitDate') ?? '') ?? DateTime.now();
     perDay = p.getInt('perDay') ?? 10; packPrice = p.getInt('packPrice') ?? 15; packSize = p.getInt('packSize') ?? 20;
     try { logs = List<Map<String,dynamic>>.from((jsonDecode(p.getString('quitly_logs') ?? '[]') as List).map((e)=>Map<String,dynamic>.from(e))); } catch (_) {}
   }
-  int get days => DateTime.now().difference(DateTime(quitDate.year, quitDate.month, quitDate.day)).inDays.clamp(0, 99999);
-  int get saved => (days * perDay / (packSize == 0 ? 20 : packSize) * packPrice).floor();
-  int get avoided => days * perDay;
-  Future<void> save() async { final p=widget.prefs; await p.setString('quitDate',quitDate.toIso8601String()); await p.setInt('perDay',perDay); await p.setInt('packPrice',packPrice); await p.setInt('packSize',packSize); }
+  int get days => !quitDateSet ? 0 : DateTime.now().difference(DateTime(quitDate.year, quitDate.month, quitDate.day)).inDays.clamp(0, 99999);
+  int get cigarettesLoggedSinceQuit => logs.where((e) => (e['date'] as String).compareTo(quitDate.toIso8601String().substring(0,10)) >= 0).fold<int>(0, (sum,e) => sum + ((e['count'] as int?) ?? 0));
+  int get avoided => quitDateSet ? (days * perDay - cigarettesLoggedSinceQuit).clamp(0, 999999) : 0;
+  int get saved => (avoided / (packSize <= 0 ? 20 : packSize) * packPrice).floor();
+  Future<void> save() async { final p=widget.prefs; await p.setString('quitDate',quitDate.toIso8601String()); await p.setBool('quitDateSet',quitDateSet); await p.setInt('perDay',perDay); await p.setInt('packPrice',packPrice); await p.setInt('packSize',packSize); }
   @override void dispose(){ timer?.cancel(); super.dispose(); }
   @override Widget build(BuildContext context) {
     final pages=[dashboard(), challenge(), tracker(), friends(), settings()];
@@ -64,8 +67,8 @@ class _HomePageState extends State<HomePage> {
       borderRadius:BorderRadius.circular(24),border:Border.all(color:mint.withOpacity(.25))),
       child:Column(children:[const Icon(Icons.spa,color:mint,size:34),const SizedBox(height:10),
         Text(t('সিগারেট ছাড়া','SMOKE FREE'),style:const TextStyle(color:mint,letterSpacing:2,fontWeight:FontWeight.bold)),
-        Text('$days',style:const TextStyle(fontSize:68,fontWeight:FontWeight.w900)),
-        Text(t('দিন','DAYS'),style:const TextStyle(color:Colors.white70,letterSpacing:3)),
+        Text(quitDateSet ? '$days' : '—',style:const TextStyle(fontSize:68,fontWeight:FontWeight.w900)),
+        Text(quitDateSet ? t('দিন','DAYS') : t('Quit Date সেট করো','SET YOUR QUIT DATE'),style:const TextStyle(color:Colors.white70,letterSpacing:2)),
         const SizedBox(height:14),Text(t('তুমি পারছো। চালিয়ে যাও!','You are doing it. Keep going!'))])),
     const SizedBox(height:14),Row(children:[
       Expanded(child:stat(Icons.savings_outlined,t('টাকা বেঁচেছে','MONEY SAVED'),'৳$saved')),
@@ -76,7 +79,7 @@ class _HomePageState extends State<HomePage> {
       const SizedBox(height:12),SizedBox(width:double.infinity,child:FilledButton.icon(
         style:FilledButton.styleFrom(backgroundColor:mint,foregroundColor:bg,padding:const EdgeInsets.all(14)),
         onPressed:craving,icon:const Icon(Icons.favorite),label:Text(t('Craving SOS','CRAVING SOS'))))])),
-    const SizedBox(height:12),Text(t('শুরু: ${quitDate.day}/${quitDate.month}/${quitDate.year}','Started: ${quitDate.day}/${quitDate.month}/${quitDate.year}'),style:const TextStyle(color:Colors.white38))
+    const SizedBox(height:12),Text(quitDateSet ? t('শুরু: ${quitDate.day}/${quitDate.month}/${quitDate.year}','Started: ${quitDate.day}/${quitDate.month}/${quitDate.year}') : t('প্রোফাইল থেকে Quit Date সেট করো।','Set your quit date in Settings.'),style:const TextStyle(color:Colors.white38))
   ]);
 
   Future<void> saveLogs() async { await widget.prefs.setString('quitly_logs', jsonEncode(logs)); }
@@ -191,6 +194,6 @@ class _HomePageState extends State<HomePage> {
   }
   Future<void> resetDate()async{
     final d=await showDatePicker(context:context,initialDate:DateTime.now(),firstDate:DateTime(2020),lastDate:DateTime.now());
-    if(d!=null){setState(()=>quitDate=d);await save();}
+    if(d!=null){setState(()=>{quitDate=d;quitDateSet=true;});await save();}
   }
 }
