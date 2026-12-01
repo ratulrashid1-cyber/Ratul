@@ -214,6 +214,6 @@ class _HomePageState extends State<HomePage> {
   }
   Future<void> resetDate()async{
     final d=await showDatePicker(context:context,initialDate:DateTime.now(),firstDate:DateTime(2020),lastDate:DateTime.now());
-    if(d!=null){setState(()=>{quitDate=d;quitDateSet=true;});await save();}
+    if(d!=null){setState(() { quitDate=d; quitDateSet=true; });await save();}
   }
 }
