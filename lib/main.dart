@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'dart:convert';
+import 'package:flutter/services.dart';
 
 const bg = Color(0xFF0B1017), panel = Color(0xFF151E29), mint = Color(0xFF62E6B5);
 Future<void> main() async {
@@ -28,11 +30,13 @@ class _HomePageState extends State<HomePage> {
   late DateTime quitDate;
   late int perDay, packPrice, packSize;
   bool bn = true; int tab = 0, sos = 0; Timer? timer;
+  List<Map<String,dynamic>> logs = [];
   String t(String a, String b) => bn ? a : b;
   @override void initState() {
     super.initState(); final p = widget.prefs;
     quitDate = DateTime.tryParse(p.getString('quitDate') ?? '') ?? DateTime.now();
     perDay = p.getInt('perDay') ?? 10; packPrice = p.getInt('packPrice') ?? 15; packSize = p.getInt('packSize') ?? 20;
+    try { logs = List<Map<String,dynamic>>.from((jsonDecode(p.getString('quitly_logs') ?? '[]') as List).map((e)=>Map<String,dynamic>.from(e))); } catch (_) {}
   }
   int get days => DateTime.now().difference(DateTime(quitDate.year, quitDate.month, quitDate.day)).inDays.clamp(0, 99999);
   int get saved => (days * perDay / (packSize == 0 ? 20 : packSize) * packPrice).floor();
@@ -40,7 +44,7 @@ class _HomePageState extends State<HomePage> {
   Future<void> save() async { final p=widget.prefs; await p.setString('quitDate',quitDate.toIso8601String()); await p.setInt('perDay',perDay); await p.setInt('packPrice',packPrice); await p.setInt('packSize',packSize); }
   @override void dispose(){ timer?.cancel(); super.dispose(); }
   @override Widget build(BuildContext context) {
-    final pages=[dashboard(), challenge(), settings()];
+    final pages=[dashboard(), challenge(), tracker(), friends(), settings()];
     return Scaffold(appBar: AppBar(title: const Text('QUITLY',style:TextStyle(fontWeight:FontWeight.w900,letterSpacing:3)),
       actions:[TextButton(onPressed:()=>setState(()=>bn=!bn),child:Text(bn?'EN':'বাং',style:const TextStyle(color:mint)))]),
       body:SafeArea(child:pages[tab]),
@@ -48,6 +52,8 @@ class _HomePageState extends State<HomePage> {
         onDestinationSelected:(v)=>setState(()=>tab=v),destinations:[
           NavigationDestination(icon:const Icon(Icons.home_outlined),label:t('হোম','Home')),
           NavigationDestination(icon:const Icon(Icons.flag_outlined),label:t('চ্যালেঞ্জ','Challenge')),
+          NavigationDestination(icon:const Icon(Icons.edit_note),label:t('হিসাব','Tracker')),
+          NavigationDestination(icon:const Icon(Icons.groups_outlined),label:t('বন্ধু','Friends')),
           NavigationDestination(icon:const Icon(Icons.tune),label:t('সেটিংস','Settings'))]));
   }
   Widget dashboard()=>ListView(padding:const EdgeInsets.all(18),children:[
@@ -72,6 +78,29 @@ class _HomePageState extends State<HomePage> {
         onPressed:craving,icon:const Icon(Icons.favorite),label:Text(t('Craving SOS','CRAVING SOS'))))])),
     const SizedBox(height:12),Text(t('শুরু: ${quitDate.day}/${quitDate.month}/${quitDate.year}','Started: ${quitDate.day}/${quitDate.month}/${quitDate.year}'),style:const TextStyle(color:Colors.white38))
   ]);
+
+  Future<void> saveLogs() async => widget.prefs.setString('quitly_logs', jsonEncode(logs));
+  Widget tracker()=>ListView(padding:const EdgeInsets.all(18),children:[
+    Text(t('সিগারেটের হিসাব','CIGARETTE TRACKER'),style:const TextStyle(fontSize:22,fontWeight:FontWeight.bold)),
+    const SizedBox(height:8),Text(t('আজকের লগ: ','Today logged: ')+'\u0024'+logs.where((e)=>e['date']==DateTime.now().toIso8601String().substring(0,10)).fold<int>(0,(s,e)=>s+(e['count'] as int)).toString(),style:const TextStyle(color:mint)),
+    const SizedBox(height:12),FilledButton.icon(onPressed:()=>editLog(),icon:const Icon(Icons.add),label:Text(t('নতুন লগ যোগ','ADD LOG'))),
+    const SizedBox(height:12),if(logs.isEmpty) card(Text(t('এখনো কোনো লগ নেই।','No logs yet.'))) else ...logs.reversed.map((e)=>card(ListTile(title:Text((e['count'] as int).toString()+' cigarettes'),subtitle:Text(e['date'] as String),trailing:PopupMenuButton<String>(onSelected:(v){if(v=='delete')setState(()=>logs.remove(e));saveLogs();},itemBuilder:(_)=>[PopupMenuItem(value:'delete',child:Text('Delete'))]))))
+  ]);
+  Future<void> editLog() async {
+    final ctrl=TextEditingController(text:'1');
+    await showDialog(context:context,builder:(ctx)=>AlertDialog(title:Text(t('সিগারেট লগ','Cigarette log')),content:TextField(controller:ctrl,keyboardType:TextInputType.number,decoration:InputDecoration(labelText:t('কয়টি?','How many?'))),actions:[
+      TextButton(onPressed:()=>Navigator.pop(ctx),child:Text(t('বাতিল','Cancel'))),
+      FilledButton(onPressed:(){final n=int.tryParse(ctrl.text);if(n!=null&&n>0){setState(()=>logs.add({'count':n,'date':DateTime.now().toIso8601String().substring(0,10)}));saveLogs();}Navigator.pop(ctx);},child:Text(t('সেভ','Save')))]));
+  }
+  Widget friends()=>ListView(padding:const EdgeInsets.all(18),children:[
+    Text('QUIT TOGETHER',style:const TextStyle(fontSize:22,fontWeight:FontWeight.bold)),
+    Text(t('বন্ধুদের সঙ্গে ধূমপান ছাড়ার যাত্রা।','Quit together, support each other.'),style:const TextStyle(color:Colors.white60)),
+    card(ListTile(title:const Text('YOUR QUITLY ID'),subtitle:const Text('Q-RATUL-0001'),trailing:IconButton(icon:const Icon(Icons.copy,color:mint),onPressed:()=>Clipboard.setData(const ClipboardData(text:'Q-RATUL-0001'))))),
+    card(ListTile(leading:const Icon(Icons.link,color:mint),title:Text(t('Invite Link Share','Invite Link Share')),subtitle:Text(t('বন্ধুদের আমন্ত্রণ জানাও','Invite your friends')),onTap:()=>Clipboard.setData(const ClipboardData(text:'Join QUITLY — Quit Smoking. Take Back Your Life.')))),
+    card(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(t('FOUNDING FRIENDS','FOUNDING FRIENDS'),style:const TextStyle(color:mint,fontWeight:FontWeight.bold)),const SizedBox(height:10),const Text('Ratul  •  Rafi  •  Ayan',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold)),Text(t('The first three. The beginning of QUITLY.','The first three. The beginning of QUITLY.'),style:const TextStyle(color:Colors.white60))])),
+    Text(t('Friend search, contacts sync ও live groups পরবর্তী Online Backend ধাপে যুক্ত হবে।','Friend search, contacts sync and live groups require the online backend phase.'),style:const TextStyle(color:Colors.white38,fontSize:11))
+  ]);
+
   Widget challenge() => ListView(
     padding: const EdgeInsets.all(18),
     children: [
