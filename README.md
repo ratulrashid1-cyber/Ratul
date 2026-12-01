@@ -1,20 +1,32 @@
 # QUITLY
 
-QUITLY is a Bangladesh-focused smoking cessation companion app.
+**Quit Smoking. Take Back Your Life.**
 
-## Current Android MVP
-- Premium dark interface with Bangla/English toggle
-- Quit journey dashboard and milestones
-- Local cigarette log screen (add and delete entries)
-- Craving support timer and practical coping prompts
-- Founding friends section: Ratul, Rafi and Ayan
-- Settings for baseline smoking and pack-cost estimates
+QUITLY is a Bangladesh-focused smoking-cessation companion app, built with Flutter.
 
-## Development status
-This is an early installable MVP, not the complete public platform. Friend search, contact matching, accounts, synchronized groups, AI API, subscriptions, ads, and cloud backup require later backend, privacy, and testing work. The first release keeps personal logs on-device.
+## QUITLY 2.0
+The 2.0 rebuild is being developed on the `quitly-2.0-rebuild` branch. See [the product and engineering plan](docs/QUITLY_2_0_PLAN.md).
 
-## Build
-GitHub Actions workflow: `.github/workflows/build-apk.yml`. A successful run uploads `QUITLY-Android-APK` as a downloadable workflow artifact.
+Planned modules:
+- Personal quit profile and bilingual onboarding
+- Quit journey dashboard, milestones and recovery timeline
+- Detailed cigarette tracker and trend reports
+- Craving SOS and offline coping coach
+- Challenges, motivation and notifications
+- QUITLY ID, friends, groups and community (requires a secured online backend)
+- Profile, privacy, export/backup and About > QUITLY Origins
 
-## Brand
-QUITLY by Ratul Rashid — Quit Smoking. Take Back Your Life.
+## Development
+The repository keeps the original MVP on `main`. The 2.0 branch introduces a root Flutter package manifest and generates Android platform files in CI.
+
+### Local build
+1. Install Flutter stable and Android SDK.
+2. Run `flutter create --platforms=android --org com.ratul.quitly --project-name quitly .` once to generate Android platform files.
+3. Run `flutter pub get`.
+4. Run `dart format lib test`, `flutter analyze`, and `flutter test`.
+5. Build with `flutter build apk --release`.
+
+GitHub Actions builds the Android APK and uploads it as the `QUITLY-Android-APK` artifact.
+
+## Privacy and safety
+Personal quit logs should remain private by default. Live accounts, sync, friends and AI features must not be represented as working until the backend, authorization, consent, privacy and safety checks are implemented. Health progress estimates are educational approximations, not medical guarantees.
