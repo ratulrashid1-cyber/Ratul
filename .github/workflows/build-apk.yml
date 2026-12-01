@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: quitly-android-build
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -32,6 +36,11 @@ jobs:
           cd app
           flutter pub add shared_preferences
           flutter pub get
+      - name: Format and analyze Dart source
+        run: |
+          cd app
+          dart format lib/main.dart
+          flutter analyze
       - name: Build release APK
         run: cd app && flutter build apk --release
       - name: Upload APK
