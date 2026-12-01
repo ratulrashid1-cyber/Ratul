@@ -77,15 +77,17 @@ class _HomePageState extends State<HomePage> {
     const SizedBox(height:12),
     for(int i=6;i>=0;i--) Builder(builder:(context){
       final day=DateTime.now().subtract(Duration(days:i));
+      final key=day.toIso8601String().substring(0,10);
+      final hasLog=logs.any((e)=>e['date']==key);
       final count=countForDay(day);
       final maxValue=[perDay,count,1].reduce((a,b)=>a>b?a:b);
       return Padding(padding:const EdgeInsets.only(bottom:9),child:Row(children:[
         SizedBox(width:42,child:Text(['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][day.weekday%7],style:const TextStyle(color:Colors.white60,fontSize:11))),
-        Expanded(child:ClipRRect(borderRadius:BorderRadius.circular(8),child:LinearProgressIndicator(value:count/maxValue,minHeight:8,backgroundColor:Colors.white10,color:count==0?mint:const Color(0xFFE4A35B)))),
-        const SizedBox(width:10),SizedBox(width:24,child:Text('$count',textAlign:TextAlign.end,style:const TextStyle(fontSize:11)))
+        Expanded(child:ClipRRect(borderRadius:BorderRadius.circular(8),child:LinearProgressIndicator(value:hasLog?count/maxValue:0,minHeight:8,backgroundColor:Colors.white10,color:count==0?mint:const Color(0xFFE4A35B)))),
+        const SizedBox(width:10),SizedBox(width:24,child:Text(hasLog?'$count':'—',textAlign:TextAlign.end,style:const TextStyle(fontSize:11,color:Colors.white70)))
       ]));
     }),
-    Text(t('শুধু যোগ করা লগ দেখানো হচ্ছে; লগ না থাকলে ০ ধরা হয়েছে।','Only entered logs are shown; days without logs appear as zero.'),style:const TextStyle(color:Colors.white38,fontSize:10))
+    Text(t('যে দিনের লগ নেই, সেটি অজানা—০ নয়।','No log means unknown, not zero.'),style:const TextStyle(color:Colors.white38,fontSize:10))
   ]));
   Widget dashboard()=>ListView(padding:const EdgeInsets.all(18),children:[
     Text(t('প্রতিটি দিনই একটি জয়।','Every smoke-free day is a win.'),style:const TextStyle(color:Colors.white70,fontSize:16)),
@@ -155,7 +157,7 @@ class _HomePageState extends State<HomePage> {
       Text(t('ছোট ছোট ধাপেই বড় পরিবর্তন।', 'Small steps create big change.'),
         style: const TextStyle(color: Colors.white60)),
       const SizedBox(height: 18),
-      for (final d in [1, 3, 7, 14, 21, 30])
+      for (final d in [1, 3, 7, 14, 21, 30, 60, 90])
         Padding(
           padding: const EdgeInsets.only(bottom: 10),
           child: card(
@@ -219,7 +221,7 @@ class _HomePageState extends State<HomePage> {
       content:Column(mainAxisSize:MainAxisSize.min,children:[
         Text(t('ধীরে শ্বাস নাও। এক গ্লাস পানি খাও। ইচ্ছেটা কেটে যেতে সময় দাও।','Breathe slowly. Drink water. Let the urge pass.'),textAlign:TextAlign.center),
         const SizedBox(height:20),Text(sos>0?'$sos s':t('তুমি পেরেছো!','You made it!'),style:const TextStyle(fontSize:32,color:mint,fontWeight:FontWeight.bold))]),
-      actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:Text(t('বন্ধ','CLOSE')))]));
+      actions:[TextButton(onPressed:(){timer?.cancel();if(mounted)setState(()=>sos=0);Navigator.pop(ctx);},child:Text(t('বন্ধ','CLOSE')))]));
   }
   Future<void> resetDate()async{
     final d=await showDatePicker(context:context,initialDate:DateTime.now(),firstDate:DateTime(2020),lastDate:DateTime.now());
