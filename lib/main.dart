@@ -177,6 +177,7 @@ class _HomePageState extends State<HomePage> {
   bool quitDateSet = false;
   bool bn = true; int tab = 0, sos = 0; Timer? timer;
   List<Map<String,dynamic>> logs = [];
+  List<Map<String,dynamic>> cravings = [];
   String t(String a, String b) => bn ? a : b;
   @override void initState() {
     super.initState(); final p = widget.prefs;
@@ -184,6 +185,7 @@ class _HomePageState extends State<HomePage> {
     quitDate = DateTime.tryParse(p.getString('quitDate') ?? '') ?? DateTime.now();
     perDay = p.getInt('perDay') ?? 10; packPrice = p.getInt('packPrice') ?? 15; packSize = p.getInt('packSize') ?? 20;
     try { logs = List<Map<String,dynamic>>.from((jsonDecode(p.getString('quitly_logs') ?? '[]') as List).map((e)=>Map<String,dynamic>.from(e))); } catch (_) {}
+    try { cravings = List<Map<String,dynamic>>.from((jsonDecode(p.getString('quitly_cravings') ?? '[]') as List).map((e)=>Map<String,dynamic>.from(e))); } catch (_) {}
   }
   int get days => !quitDateSet ? 0 : DateTime.now().difference(DateTime(quitDate.year, quitDate.month, quitDate.day)).inDays.clamp(0, 99999).toInt();
   int get cigarettesLoggedSinceQuit => logs.where((e) => (e['date'] as String).compareTo(quitDate.toIso8601String().substring(0,10)) >= 0).fold<int>(0, (sum,e) => sum + ((e['count'] as int?) ?? 0));
@@ -258,12 +260,74 @@ class _HomePageState extends State<HomePage> {
   ]);
 
   Future<void> saveLogs() async { await widget.prefs.setString('quitly_logs', jsonEncode(logs)); }
+  Future<void> saveCravings() async { await widget.prefs.setString('quitly_cravings', jsonEncode(cravings)); }
+  double get cigarettePrice => packSize > 0 ? packPrice / packSize : 0;
+  int get resistedCravings => cravings.where((e) => e['outcome'] == 'resisted').length;
+  int get smokedAfterCraving => cravings.where((e) => e['outcome'] == 'smoked').fold<int>(0, (sum, e) => sum + ((e['cigarettes'] as int?) ?? 1));
   Widget tracker()=>ListView(padding:const EdgeInsets.all(18),children:[
     Text(t('সিগারেটের হিসাব','CIGARETTE TRACKER'),style:const TextStyle(fontSize:22,fontWeight:FontWeight.bold)),
     const SizedBox(height:8),Text(t('আজকের লগ: ','Today logged: ')+'\u0024'+logs.where((e)=>e['date']==DateTime.now().toIso8601String().substring(0,10)).fold<int>(0,(s,e)=>s+(e['count'] as int)).toString(),style:const TextStyle(color:mint)),
     const SizedBox(height:12),FilledButton.icon(onPressed:()=>editLog(),icon:const Icon(Icons.add),label:Text(t('নতুন লগ যোগ','ADD LOG'))),
     const SizedBox(height:12),if(logs.isEmpty) card(Text(t('এখনো কোনো লগ নেই।','No logs yet.'))) else ...logs.reversed.map((e)=>card(ListTile(title:Text((e['count'] as int).toString()+' cigarettes'),subtitle:Text(e['date'] as String),trailing:PopupMenuButton<String>(onSelected:(v){if(v=='edit')editLog(entry:e);if(v=='delete')setState(()=>logs.remove(e));saveLogs();},itemBuilder:(_)=>[PopupMenuItem(value:'edit',child:Text(t('Edit','Edit'))),PopupMenuItem(value:'delete',child:Text(t('Delete','Delete')))]))))
+    const SizedBox(height:24),
+    Text(t('CRAVING DIARY','CRAVING DIARY'),style:const TextStyle(fontSize:18,fontWeight:FontWeight.bold,letterSpacing:1)),
+    const SizedBox(height:6),
+    Text(t('কখন ইচ্ছা হলো, কী কারণে হলো, আর তুমি জিতলে নাকি সিগারেট খেলে—সব লিখে রাখো।','Track when the urge hit, what triggered it, and whether you resisted or smoked.'),style:const TextStyle(color:Colors.white60,fontSize:12,height:1.5)),
+    const SizedBox(height:12),
+    card(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      Row(children:[Expanded(child:Text(t('প্রতি সিগারেটের দাম','PRICE PER CIGARETTE'),style:const TextStyle(color:Colors.white60,fontSize:10,letterSpacing:1))),Text('৳${cigarettePrice.toStringAsFixed(2)}',style:const TextStyle(color:mint,fontSize:20,fontWeight:FontWeight.bold))]),
+      const SizedBox(height:10),
+      Row(children:[Expanded(child:Text(t('জয়: $resistedCravings বার','RESISTED: $resistedCravings'),style:const TextStyle(color:mint,fontWeight:FontWeight.bold))),Expanded(child:Text(t('খেয়েছ: $smokedAfterCraving পিস','SMOKED: $smokedAfterCraving pcs'),textAlign:TextAlign.end,style:const TextStyle(color:Colors.white70)))]),
+      const SizedBox(height:12),SizedBox(width:double.infinity,child:FilledButton.icon(onPressed:addCraving,icon:const Icon(Icons.bolt),label:Text(t('Craving-এর বিস্তারিত লিখি','LOG A CRAVING'))))
+    ])),
+    const SizedBox(height:12),
+    if(cravings.isEmpty) card(Text(t('এখনো craving log নেই। ইচ্ছা হলেই এখানে লিখবে।','No craving entries yet. Log one whenever an urge hits.'),style:const TextStyle(color:Colors.white60)))
+    else ...cravings.reversed.take(20).map((e){
+      final when=DateTime.tryParse('${e['time']}')?.toLocal();
+      final smoked=e['outcome']=='smoked';
+      final qty=(e['cigarettes'] as int?)??1;
+      final cost=smoked?cigarettePrice*qty:0;
+      return Padding(padding:const EdgeInsets.only(bottom:8),child:card(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Row(children:[Expanded(child:Text('${when==null?'':when.toString().substring(0,16)} • ${e['trigger']??''}',style:const TextStyle(fontWeight:FontWeight.bold))),Text(smoked?t('খেয়েছ','SMOKED'):t('জিতেছ','RESISTED'),style:TextStyle(color:smoked?const Color(0xFFE4A35B):mint,fontWeight:FontWeight.bold,fontSize:11))]),
+        const SizedBox(height:6),Text(t('ইচ্ছার তীব্রতা: ${e['intensity']}/10 • অপেক্ষা: ${e['delayMinutes']} মিনিট','Intensity: ${e['intensity']}/10 • Delay: ${e['delayMinutes']} min'),style:const TextStyle(color:Colors.white60,fontSize:12)),
+        if(smoked) Text(t('${qty} পিস • খরচ ৳${cost.toStringAsFixed(2)}','${qty} pcs • Cost ৳${cost.toStringAsFixed(2)}'),style:const TextStyle(color:Color(0xFFE4A35B),fontSize:12)),
+        if((e['note'] as String? ?? '').isNotEmpty) Text(e['note'] as String,style:const TextStyle(color:Colors.white54,fontSize:12))
+      ])));
+    }),
   ]);
+  Future<void> addCraving() async {
+    final note=TextEditingController();
+    final delay=TextEditingController(text:'0');
+    final quantity=TextEditingController(text:'1');
+    final triggers=['After meals','Tea / coffee','Stress','With friends','Boredom','After waking','Before sleep','Other'];
+    String trigger=triggers.first;
+    String outcome='resisted';
+    int intensity=7;
+    int minutes=0;
+    await showDialog(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,refresh)=>AlertDialog(
+      backgroundColor:panel,title:Text(t('Craving Diary','Craving Diary')),
+      content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Text(t('কখন ইচ্ছা হয়েছিল: এখনকার সময় অটো সেভ হবে','Time of urge: current time is saved automatically'),style:const TextStyle(color:Colors.white60,fontSize:12)),
+        const SizedBox(height:12),DropdownButtonFormField<String>(value:trigger,decoration:InputDecoration(labelText:t('কী কারণে ইচ্ছা হলো?','What triggered it?')),items:triggers.map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),onChanged:(v){if(v!=null)refresh(()=>trigger=v);}),
+        const SizedBox(height:14),Text(t('ইচ্ছার তীব্রতা: $intensity/10','Craving intensity: $intensity/10')),
+        Slider(value:intensity.toDouble(),min:1,max:10,divisions:9,activeColor:mint,onChanged:(v)=>refresh(()=>intensity=v.round())),
+        TextField(controller:delay,keyboardType:TextInputType.number,decoration:InputDecoration(labelText:t('কত মিনিট অপেক্ষা করেছ?','Minutes you delayed'))),
+        const SizedBox(height:12),Text(t('শেষ পর্যন্ত কী হলো?','What happened in the end?')),
+        RadioListTile<String>(dense:true,value:'resisted',groupValue:outcome,title:Text(t('খাইনি—নিজেকে আটকেছি','Resisted — did not smoke')),onChanged:(v)=>refresh(()=>outcome=v??'resisted')),
+        RadioListTile<String>(dense:true,value:'smoked',groupValue:outcome,title:Text(t('সিগারেট খেয়েছি','Smoked')),onChanged:(v)=>refresh(()=>outcome=v??'smoked')),
+        if(outcome=='smoked') TextField(controller:quantity,keyboardType:TextInputType.number,decoration:InputDecoration(labelText:t('কয় পিস খেয়েছ?','How many pieces?'))),
+        const SizedBox(height:8),TextField(controller:note,maxLength:100,decoration:InputDecoration(labelText:t('তখন কী মনে হচ্ছিল? (ঐচ্ছিক)','What were you feeling? (optional)')))
+      ])),
+      actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:Text(t('বাতিল','Cancel'))),FilledButton(onPressed:(){
+        minutes=int.tryParse(delay.text.trim())??0;
+        final qty=int.tryParse(quantity.text.trim())??1;
+        if(minutes<0||minutes>1440|| (outcome=='smoked'&&(qty<1||qty>100)))return;
+        final item={'time':DateTime.now().toIso8601String(),'trigger':trigger,'intensity':intensity,'delayMinutes':minutes,'outcome':outcome,'cigarettes':outcome=='smoked'?qty:0,'note':note.text.trim()};
+        setState(()=>cravings.add(item));saveCravings();Navigator.pop(ctx);
+      },child:Text(t('সেভ','Save')))])));
+    note.dispose();delay.dispose();quantity.dispose();
+  }
+
   Future<void> editLog({Map<String,dynamic>? entry}) async {
     final ctrl=TextEditingController(text:'${entry?['count']??1}');
     final note=TextEditingController(text:'${entry?['note']??''}');
