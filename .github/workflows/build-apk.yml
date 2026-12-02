@@ -45,7 +45,7 @@ jobs:
           # Replace Flutter's generated applicationId instead of adding a
           # duplicate assignment (the later generated value would otherwise win).
           s, count = re.subn(
-              r'^\\s*applicationId\\s*=\\s*"[^"]+"',
+              r'^\s*applicationId\s*=\s*"[^"]+"',
               '        applicationId = "com.ratul.quitlynext"',
               s,
               count=1,
@@ -54,13 +54,13 @@ jobs:
           if count != 1:
               raise SystemExit(f'Expected one applicationId assignment, found {count}')
           if 'isCoreLibraryDesugaringEnabled = true' not in s:
-              s = s.replace('compileOptions {', 'compileOptions {\\n        isCoreLibraryDesugaringEnabled = true', 1)
+              s = s.replace('compileOptions {', 'compileOptions {\n        isCoreLibraryDesugaringEnabled = true', 1)
           dependency = 'coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")'
           if dependency not in s:
               if 'dependencies {' in s:
-                  s = s.replace('dependencies {', 'dependencies {\\n    ' + dependency, 1)
+                  s = s.replace('dependencies {', 'dependencies {\n    ' + dependency, 1)
               else:
-                  s += '\\n\\ndependencies {\\n    ' + dependency + '\\n}\\n'
+                  s += '\n\ndependencies {\n    ' + dependency + '\n}\n'
           p.write_text(s)
           PY\n\n      - name: Resolve dependencies
         run: flutter pub get
