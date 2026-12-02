@@ -44,10 +44,10 @@ jobs:
           p = Path('android/app/build.gradle.kts')
           s = p.read_text()
           if 'isCoreLibraryDesugaringEnabled = true' not in s:
-              s = s.replace('compileOptions {', 'compileOptions {\\n        isCoreLibraryDesugaringEnabled = true', 1)
+              s = s.replace('compileOptions {', 'compileOptions {' + chr(10) + '        isCoreLibraryDesugaringEnabled = true', 1)
           dependency = 'coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")'
           if dependency not in s:
-              s = s.replace('dependencies {', 'dependencies {\\n    ' + dependency, 1)
+              s = s.replace('dependencies {', 'dependencies {' + chr(10) + '    ' + dependency, 1)
           p.write_text(s)
           PY
 
