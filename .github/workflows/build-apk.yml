@@ -50,7 +50,7 @@ jobs:
               s = s.replace('compileOptions {', 'compileOptions {' + chr(10) + '        isCoreLibraryDesugaringEnabled = true', 1)
           dependency = 'coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")'
           if dependency not in s:
-              match = re.search(r'(?m)^dependencies\\s*\\{', s)
+              match = re.search(r'(?m)^dependencies\s*\{', s)
               if match:
                   insert_at = match.end()
                   s = s[:insert_at] + chr(10) + '    ' + dependency + s[insert_at:]
